@@ -313,7 +313,7 @@ function ProfileSetup({ identity, initialDraft, onSaved }: {
   return <main className="main-content page-shell section-kicker-space onboarding-page">
     <PageHeader eyebrow="Your Weymela account" title="How do you want to use Weymela?"
       action={<Button variant="quiet" onClick={() => void signOut()}>Sign out</Button>} />
-    {identity.hasProfiles && <p><Link to="/">Return to your workspace</Link>. Your existing email, phone and credentials will be reused.</p>}
+    {identity.hasProfiles && <p><Link to="/app">Return to your workspace</Link>. Your existing email, phone and credentials will be reused.</p>}
     <p>Received an invitation from Weymela? <Link to="/account/activate">Activate your account</Link>.</p>
     <Resource resource={status}>{(data) => {
       const pending = new Set(data.profiles.filter((item) => item.status === "Pending" || item.status === 0)

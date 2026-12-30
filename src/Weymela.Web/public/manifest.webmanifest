@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Weymela",
   "short_name": "Weymela",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f5f7f3",

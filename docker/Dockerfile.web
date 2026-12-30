@@ -34,6 +34,17 @@ RUN test -n "$VITE_FIREBASE_API_KEY" \
       "$V3_SOURCE_COMMIT" "$V3_FRONTEND_SOURCE_FINGERPRINT" > dist/build-identity.json \
     && printf '{"firebaseProjectId":"%s"}\n' "$VITE_FIREBASE_PROJECT_ID" > dist/firebase-build.json
 
+# Configure marketing search indexing
+RUN case "$V3_FIREBASE_TARGET" in \
+      pilot) \
+        for page in marketing/index.html marketing/am/index.html; do \
+          sed -i 's|</head>|<meta name="robots" content="noindex, nofollow"></head>|' "$page"; \
+        done; \
+        printf 'User-agent: *\nDisallow: /api/\n' > marketing/robots.txt ;; \
+      production) ;; \
+      *) exit 1 ;; \
+    esac
+
 FROM ${WEB_IMAGE} AS runtime
 # Alpine 3.24 / linux-amd64: targeted libuuid, libexpat, pcre2 and TIFF fixes, not
 # a general upgrade. Verify fixed package bytes, then require Alpine's normal
@@ -67,6 +78,7 @@ COPY docker/web/nginx.conf /etc/nginx/nginx.conf
 COPY docker/web/api-proxy.conf /etc/nginx/weymela-api-proxy.conf
 COPY docker/web/security-headers.conf /etc/nginx/weymela-security-headers.conf
 COPY --from=build --chown=101:101 /source/dist/ /usr/share/nginx/html/
+COPY --from=build --chown=101:101 /source/marketing/ /usr/share/nginx/marketing/
 USER 101:101
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/health/live || exit 1

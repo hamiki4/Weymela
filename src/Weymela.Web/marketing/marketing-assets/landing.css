@@ -1,0 +1,456 @@
+:root {
+    --green: #164d38;
+    --green-dark: #103b2b;
+    --green-light: #edf5ef;
+    --text: #172b23;
+    --muted: #596b62;
+    --border: #dce7df;
+    --white: #ffffff;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--text);
+    background: var(--white);
+    line-height: 1.7;
+}
+
+.container {
+    width: min(1180px, 92%);
+    margin: auto;
+}
+
+.header {
+    background: white;
+    border-bottom: 1px solid var(--border);
+}
+
+.navigation {
+    min-height: 85px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.logo {
+    width: 155px;
+    max-height: 65px;
+    object-fit: contain;
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 25px;
+}
+
+a {
+    color: var(--green);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+a:focus-visible {
+    outline: 3px solid #b18b36;
+    outline-offset: 5px;
+}
+
+.hero {
+    background: linear-gradient(135deg, #edf5ef, #f9fbf8);
+    padding: 100px 0;
+}
+
+.hero-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    align-items: center;
+    gap: 60px;
+}
+
+.eyebrow {
+    color: var(--green);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+h1, h2, h3 {
+    color: var(--green);
+    line-height: 1.2;
+}
+
+h1 {
+    font-size: clamp(42px, 5.5vw, 72px);
+    letter-spacing: -2px;
+    margin: 20px 0;
+}
+
+h2 {
+    font-size: clamp(28px, 4vw, 40px);
+}
+
+h3 {
+    font-size: 24px;
+}
+
+.hero p {
+    font-size: 19px;
+    color: var(--muted);
+    max-width: 620px;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin: 28px 0;
+}
+
+.button {
+    display: inline-block;
+    padding: 13px 26px;
+    border-radius: 9px;
+    font-weight: 700;
+    border: 1px solid transparent;
+}
+
+.primary {
+    background: var(--green);
+    color: white;
+}
+
+.primary:hover {
+    background: var(--green-dark);
+}
+
+.secondary {
+    border-color: var(--green);
+    color: var(--green);
+}
+
+.white {
+    background: white;
+    color: var(--green);
+}
+
+.hero-visual {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 50px 25px;
+    text-align: center;
+    box-shadow: 0 20px 60px #164d3812;
+}
+
+.hero-visual img {
+    width: min(210px, 80%);
+}
+
+.hero-visual h2 {
+    font-size: 28px;
+}
+
+.hero-visual p {
+    font-size: 16px;
+}
+
+.section {
+    padding: 85px 0;
+}
+
+.section-heading {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.section-heading h2 {
+    margin: 15px 0;
+}
+
+.section-heading p {
+    color: var(--muted);
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+}
+
+.feature-card {
+    background: white;
+    padding: 32px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+}
+
+.feature-card p {
+    color: var(--muted);
+}
+
+.number {
+    color: var(--green);
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.soft {
+    background: var(--green-light);
+}
+
+.download-section {
+    background: var(--green);
+    color: white;
+    padding: 75px 0;
+    text-align: center;
+}
+
+.download-section h2 {
+    color: white;
+}
+
+.centered {
+    justify-content: center;
+}
+
+.store-label {
+    background: var(--green-dark);
+    border: 1px solid #ffffff40;
+    padding: 12px 20px;
+    border-radius: 9px;
+}
+
+footer {
+    background: #f8faf8;
+    border-top: 1px solid var(--border);
+    padding: 40px 0;
+}
+
+.footer-content {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+@media (max-width: 850px) {
+    .navigation {
+        flex-wrap: wrap;
+        padding: 15px 0;
+    }
+
+    nav {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        gap: 15px;
+        font-size: 14px;
+    }
+
+    .hero-grid,
+    .cards {
+        grid-template-columns: 1fr;
+    }
+
+    .hero {
+        padding: 55px 0;
+    }
+
+    .hero-grid {
+        gap: 30px;
+    }
+
+    .section {
+        padding: 50px 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.language-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.language-switch a {
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-size: 15px;
+}
+
+.language-switch a[aria-current="page"] {
+    background: #edf5ef;
+    color: #164d38;
+}
+
+.language-switch span {
+    color: #596b62;
+}
+
+html[lang="am"] body {
+    font-family: "Noto Sans Ethiopic", "Nyala",
+                 "Ebrima", Arial, sans-serif;
+}
+
+html[lang="am"] h1 {
+    letter-spacing: normal;
+    line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+    .header-actions {
+        gap: 8px;
+    }
+
+    .header-actions .button {
+        padding: 10px 15px;
+    }
+
+    .navigation .logo {
+        width: 110px;
+    }
+}
+
+
+.header-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 16px;
+}
+
+.language-switch {
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.header-actions .button {
+    white-space: nowrap;
+}
+
+html[lang="am"] p {
+    font-size: 18px;
+    line-height: 1.9;
+}
+
+html[lang="am"] h1,
+html[lang="am"] h2,
+html[lang="am"] h3 {
+    letter-spacing: normal;
+}
+
+
+/* Landing page header alignment */
+
+.header .navigation .header-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end;
+    flex-wrap: nowrap !important;
+    gap: 18px;
+}
+
+.header .navigation .language-switch {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    margin: 0;
+}
+
+.header .navigation .header-actions .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    white-space: nowrap;
+    margin: 0;
+    min-height: 48px;
+}
+
+html[lang="am"] {
+    font-family: "Noto Sans Ethiopic", "Nyala", "Abyssinica SIL", sans-serif;
+}
+
+html[lang="am"] p {
+    font-size: 18px;
+    line-height: 1.8;
+}
+
+html[lang="am"] h1,
+html[lang="am"] h2,
+html[lang="am"] h3 {
+    letter-spacing: normal;
+}
+
+
+/* Active Google Play download button */
+a.store-label,
+a.store-label:visited {
+    background: #ffffff;
+    color: #164d38 !important;
+    border: 1px solid #ffffff;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+a.store-label:hover {
+    background: #e5f2e9;
+    color: #164d38 !important;
+}
+
+a.store-label:focus-visible {
+    outline: 3px solid #f5b800;
+    outline-offset: 4px;
+}
+
+
+/* Google Play icon and button alignment */
+a.store-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+a.store-label::before {
+    content: "";
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    background: url("/marketing-assets/google-play.svg") center / contain no-repeat;
+}

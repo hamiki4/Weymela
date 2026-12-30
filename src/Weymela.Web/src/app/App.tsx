@@ -128,6 +128,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/app" element={<Home />} />
       <Route path="/sign-in" element={<SignIn />} />
       <Route path="/cashier/activate" element={<CashierActivation />} />
       <Route path="/account/activate" element={<AccountActivation />} />
@@ -141,7 +142,7 @@ export function App() {
           <Section title="Workspace unavailable">
             <Empty icon="lock" title="This workspace isn’t available to your role"
               message="Return to your own workspace to continue."
-              action={<ActionLink to="/">Your workspace</ActionLink>} />
+              action={<ActionLink to="/app">Your workspace</ActionLink>} />
           </Section>
         </div>
       } />
@@ -215,7 +216,7 @@ export function App() {
           <Route path="/admin/operations/customers" element={<OperationsCustomers />} />
           <Route path="/admin/role-enrollments" element={<AdminRoleEnrollments />} />
           <Route path="/admin/payouts" element={<AdminPayouts />} />
-          <Route path="/admin/notifications" element={<Navigate to="/" replace />} />
+          <Route path="/admin/notifications" element={<Navigate to="/app" replace />} />
           <Route path="/admin/social-profiles" element={<AdminSocialProfileReview />} />
         </Route>
         <Route element={<RoleGate roles={["Customer"]} />}>

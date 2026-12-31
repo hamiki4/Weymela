@@ -1,82 +1,91 @@
-# Web runtime libuuid security correction
+# Web Runtime Security
 
-## Confirmed cause and upstream check
+## Release #220 remediation
 
-The owner's sanitized release #4 report identifies Alpine 3.24.1 `libuuid 2.42.1-r0`: **7 HIGH, 0 CRITICAL vulnerabilities; 0 HIGH/CRITICAL secrets**. This is an nginx runtime OS package, not React/npm.
+Release #220 reported 39 HIGH/CRITICAL vulnerability findings
+across 15 runtime packages.
 
-| Finding | Alpine fixed version |
+The remediation updates the immutable Nginx base image to:
+
+`nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce`
+
+The candidate uses Alpine 3.24.4 and Nginx 1.30.9.
+
+## Targeted package updates
+
+Dockerfile.web downloads three official Alpine v3.24 x86_64
+packages:
+
+- busybox 1.37.0-r35
+- busybox-binsh 1.37.0-r35
+- ssl_client 1.37.0-r35
+
+Each package is verified against its pinned SHA-256 checksum
+before installation.
+
+Packages are installed together using normal Alpine signature
+and dependency validation with --no-cache and --no-network.
+
+No signature bypass, general package upgrade, or vulnerability
+suppression is permitted.
+
+## Required runtime package versions
+
+| Package | Required version |
 |---|---|
-| CVE-2026-53612 | 2.42.3-r0 |
-| CVE-2026-53613 | 2.42.3-r0 |
-| CVE-2026-53614 | 2.42.3-r0 |
-| CVE-2026-76642 | 2.42.3-r0 |
-| CVE-2026-78408 | 2.42.3-r1 |
-| CVE-2026-78409 | 2.42.3-r0 |
-| CVE-2026-78410 | 2.42.3-r0 |
+| libuuid | 2.42.3-r1 |
+| libexpat | 2.11.0-r0 |
+| pcre2 | 10.49-r0 |
+| tiff | 4.7.2-r0 |
+| busybox | 1.37.0-r35 |
+| busybox-binsh | 1.37.0-r35 |
+| ssl_client | 1.37.0-r35 |
+| nginx | 1.30.9-r1 |
 
-Independently checked on 2026-09-12 against [Alpine's v3.24 security database](https://secdb.alpinelinux.org/v3.24/main.json), package origin `util-linux`, and the [x86_64 libuuid package](https://pkgs.alpinelinux.org/package/v3.24/main/x86_64/libuuid).
+The hosted build inspects the actual runtime image without
+network access or filesystem writes before emitting successful
+build outputs.
 
-Read-only `docker buildx imagetools inspect nginx:stable-alpine --format '{{json .Manifest}}'` still resolves the **same** vulnerable upstream index as release #4:
+## Local validation evidence
 
-```text
-nginx:stable-alpine@sha256:dc5069ad14f19660b141b21236140b91656bf89bbc3e2417c70ae650cd66104c
-linux/amd64 manifest: sha256:862dc06c359bfe5d3211e4106269f040d261e269e58ebf17060d8328c45067c0
-nginx version: 1.30.4-alpine; amd64 image created: 2026-09-02T21:07:21Z
-```
+- CI regression tests: 94 passed.
+- Focused Web security tests: 25 passed, included in CI.
+- Preparation tests: 87 passed, 1 privileged test skipped.
+- Build script syntax validation: passed.
 
-There is no newer patched `stable-alpine` digest to advance to at this check. No image layers were pulled, built or run on the application server.
+These tests do not substitute for an actual container build
+and vulnerability scan.
 
-## Small deterministic correction
+## Mandatory hosted validation
 
-- `tools/ci/build-image.sh` explicitly locks the above nginx digest, instead of resolving a moving runtime tag. Node and API/Worker base handling are unchanged.
-- `docker/Dockerfile.web` fetches only the official, signed Alpine v3.24 x86_64 `libuuid-2.42.3-r1.apk` and verifies SHA-256 **8306e5bb577696c9069fe1dfd9e1dcc39d2d481c6a1b0e707fd03c3e21aa6aa2** before installation.
-- `apk add --no-cache --no-network` installs this single local package using normal Alpine signature and dependency checks. No `--allow-untrusted`, global `apk upgrade`, repository refresh or unrelated upgrade. The inspected APK contains only libuuid library files and depends on the base's existing musl library. Failure to download, match checksum, verify signature or satisfy dependencies blocks the build.
-- The Docker layer requires installed `libuuid=2.42.3-r1`. A separate restricted, networkless runtime inspection on the hosted builder records `web-runtime-packages.txt` and requires that exact installed package before emitting successful build outputs. Non-root nginx, camera policy and Web configuration are unchanged.
-- The upstream base digest is unchanged; the derived Web image digest will be new and is recorded only after the successful build/scan/push. No derived image digest or successful scan is claimed here.
+The release workflow must build and inspect the actual Web
+image and enforce the existing Trivy security policy:
 
-The exact package version and checksum deliberately fail closed if upstream removes/replaces the APK. Review a newer package/base deliberately; do not fall back to an unpinned install or suppress advisories.
+- Scanners: vuln,secret
+- Severity: HIGH,CRITICAL
+- ignore-unfixed=false
+- exit-code=1
 
-## Mandatory validation still required on an authorized builder
+All HIGH/CRITICAL findings must block release progression.
+Only sanitized diagnostics may be retained on failure.
+Raw secret findings must not be uploaded.
 
-Local checks exercise the CI guards using synthetic executables, not Docker builds. The application server has no configured off-server builder. Actual Web production build, runtime package verification and post-fix Trivy results therefore remain **PENDING** until an authorized off-server builder or GitHub-hosted run tests this exact patch.
+Private-user attestation remains unavailable where unsupported.
+The release manifest requires API, Worker, Web, validation,
+and migrations to succeed.
 
-Local regression evidence: **77 CI/security tests + 24 preparation tests = 101 passed, 0 failed**, including 17 new focused Web runtime-pin tests. Shell syntax and actionlint checks pass. The prior private-attestation, sanitized-failure-diagnostic and fail-closed manifest tests remain included. These results do not substitute for an actual patched-image scan.
+The actual patched-image build and security scan remain pending.
+No successful scan or derived image digest is claimed.
 
-On that builder only (Node 24, Docker Buildx and Trivy **v0.74.0** available), from the reviewed checkout:
+## Deployment restrictions
 
-```bash
-set -euo pipefail
-python3 -m unittest discover -s tests/ci -v
-python3 -m unittest discover -s tests/preparation -v
-npm --prefix src/Weymela.Web ci --no-audit --no-fund
-npm --prefix src/Weymela.Web run build
+Non-root execution, Firebase environment isolation, existing
+Web security configuration and Pilot indexing rules remain
+unchanged.
 
-# Inspection only: no publication, deployment or application-server execution.
-mkdir -p .artifacts/release
-node_digest="$(docker buildx imagetools inspect node:24-bookworm-slim --format '{{json .Manifest}}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])')"
-[[ "$node_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
-web_check_image="weymela-v3-web-security:$(git rev-parse HEAD)"
-docker buildx build --platform linux/amd64 --load --provenance=false \
-  --file docker/Dockerfile.web --tag "$web_check_image" \
-  --build-arg "NODE_IMAGE=node:24-bookworm-slim@$node_digest" \
-  --build-arg 'WEB_IMAGE=nginx:stable-alpine@sha256:dc5069ad14f19660b141b21236140b91656bf89bbc3e2417c70ae650cd66104c' .
-docker run --rm --network none --read-only --cap-drop ALL \
-  --security-opt no-new-privileges --entrypoint /sbin/apk "$web_check_image" info -v \
-  > .artifacts/release/web-runtime-packages.txt
-grep -Fx 'libuuid-2.42.3-r1' .artifacts/release/web-runtime-packages.txt
+This remediation does not authorize image publication,
+Pilot deployment or Production deployment.
 
-# Match the release policy exactly. Retain only sanitized diagnostics on failure.
-if trivy image --scanners vuln,secret --severity HIGH,CRITICAL \
-  --ignore-unfixed=false --exit-code 1 --format json \
-  --output .artifacts/release/web-security.json "$web_check_image"; then
-  echo 'Mandatory image scan passed; review the exact image/report before approval.'
-else
-  scan_status=$?
-  COMPONENT=web BUILD_OUTCOME=success SCAN_OUTCOME=failure \
-    PUBLISH_OUTCOME=skipped ATTESTATION_OUTCOME=skipped \
-    python3 tools/ci/release-evidence.py diagnostics
-  exit "$scan_status"
-fi
-```
-
-Inspect the resulting report for all seven CVE IDs above and **all** HIGH/CRITICAL vulnerabilities/secrets, not only libuuid. Never upload raw secret findings. The hosted release workflow still uses the unchanged `vuln,secret / HIGH,CRITICAL / ignore-unfixed=false / exit-code=1` gate; it creates the same sanitized failure diagnostics. Private-user attestation stays `unavailable`, never falsely `attested`. Manifest still requires API, Worker, Web, all validation and migrations to succeed. This patch does not authorize a push, image publication or deployment.
+If pinned packages become unavailable or fail checksum or
+signature verification, stop and review the security baseline.
+Never fall back to an unpinned installation or suppress findings.

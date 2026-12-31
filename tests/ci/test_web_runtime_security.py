@@ -11,7 +11,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DOCKERFILE = (ROOT / 'docker/Dockerfile.web').read_text()
 BUILD = ROOT / 'tools/ci/build-image.sh'
-BASE = 'nginx:stable-alpine@sha256:dc5069ad14f19660b141b21236140b91656bf89bbc3e2417c70ae650cd66104c'
+BASE = 'nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce'
 APK_SHA256 = '8306e5bb577696c9069fe1dfd9e1dcc39d2d481c6a1b0e707fd03c3e21aa6aa2'
 APK_URL = 'https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libuuid-2.42.3-r1.apk'
 LIBEXPAT_SHA256 = '3779d8b0dfac33f82fd4ca0749318066e6beabe77cd788aa2d9f502e74a87b07'
@@ -66,7 +66,7 @@ class ShellFixture(unittest.TestCase):
         self.calls_file = self.root / 'calls.jsonl'
         self.env = {**os.environ, 'PATH': str(self.bin) + os.pathsep + os.environ['PATH'],
                     'WEB_TEST_CALLS': str(self.calls_file), 'WEB_TEST_FAIL': '',
-                    'WEB_TEST_PACKAGE': 'libuuid-2.42.3-r1\nlibexpat-2.11.0-r0\npcre2-10.49-r0\ntiff-4.7.2-r0', 'WEB_TEST_EXISTING': '',
+                    'WEB_TEST_PACKAGE': 'libuuid-2.42.3-r1\nlibexpat-2.11.0-r0\npcre2-10.49-r0\ntiff-4.7.2-r0\nbusybox-1.37.0-r35\nbusybox-binsh-1.37.0-r35\nssl_client-1.37.0-r35\nnginx-1.30.9-r1', 'WEB_TEST_EXISTING': '',
                     'GITHUB_ACTIONS': 'true', 'GITHUB_REF': 'refs/heads/main',
                     'GITHUB_SHA': 'a' * 40, 'GITHUB_REPOSITORY_OWNER': 'HamiKi4',
                     'GITHUB_REPOSITORY': 'hamiki4/WeymelaV3', 'GITHUB_RUN_ID': '456',
@@ -132,34 +132,47 @@ class RuntimePackagePatchTests(ShellFixture):
         result = self.run_install()
         self.assertEqual(result.returncode, 0, result.stderr)
         calls = self.calls()
-        self.assertEqual([call['tool'] for call in calls],
-                         ['wget', 'sha256sum', 'apk', 'apk', 'rm',
-                          'wget', 'sha256sum', 'apk', 'apk', 'rm',
-                          'wget', 'sha256sum', 'apk', 'apk', 'rm',
-                          'wget', 'sha256sum', 'apk', 'apk', 'rm'])
-        self.assertEqual(calls[0]['args'], ['-O', '/tmp/weymela-libuuid-2.42.3-r1.apk', APK_URL])
-        self.assertEqual(calls[1]['args'], ['-c', '-'])
-        self.assertEqual(calls[1]['stdin'], APK_SHA256 + '  /tmp/weymela-libuuid-2.42.3-r1.apk\n')
-        self.assertEqual(calls[2]['args'], ['add', '--no-cache', '--no-network', '/tmp/weymela-libuuid-2.42.3-r1.apk'])
-        self.assertEqual(calls[3]['args'], ['info', '--installed', 'libuuid=2.42.3-r1'])
-        self.assertEqual(calls[4]['args'], ['/tmp/weymela-libuuid-2.42.3-r1.apk'])
-        self.assertEqual(calls[5]['args'], ['-O', '/tmp/weymela-libexpat-2.11.0-r0.apk', LIBEXPAT_URL])
-        self.assertEqual(calls[6]['args'], ['-c', '-'])
-        self.assertEqual(calls[6]['stdin'], LIBEXPAT_SHA256 + '  /tmp/weymela-libexpat-2.11.0-r0.apk\n')
-        self.assertEqual(calls[7]['args'], ['add', '--no-cache', '--no-network', '/tmp/weymela-libexpat-2.11.0-r0.apk'])
-        self.assertEqual(calls[8]['args'], ['info', '--installed', 'libexpat=2.11.0-r0'])
-        self.assertEqual(calls[9]['args'], ['/tmp/weymela-libexpat-2.11.0-r0.apk'])
-        self.assertEqual(calls[10]['args'], ['-O', '/tmp/weymela-pcre2-10.49-r0.apk', PCRE2_URL])
-        self.assertEqual(calls[11]['args'], ['-c', '-'])
-        self.assertEqual(calls[11]['stdin'], PCRE2_SHA256 + '  /tmp/weymela-pcre2-10.49-r0.apk\n')
-        self.assertEqual(calls[12]['args'], ['add', '--no-cache', '--no-network', '/tmp/weymela-pcre2-10.49-r0.apk'])
-        self.assertEqual(calls[13]['args'], ['info', '--installed', 'pcre2=10.49-r0'])
-        self.assertEqual(calls[14]['args'], ['/tmp/weymela-pcre2-10.49-r0.apk'])
-        self.assertEqual(calls[15]['args'], ['-O', '/tmp/weymela-tiff-4.7.2-r0.apk', TIFF_URL])
-        self.assertEqual(calls[16]['stdin'], TIFF_SHA256 + '  /tmp/weymela-tiff-4.7.2-r0.apk\n')
-        self.assertEqual(calls[17]['args'], ['add', '--no-cache', '--no-network', '/tmp/weymela-tiff-4.7.2-r0.apk'])
-        self.assertEqual(calls[18]['args'], ['info', '--installed', 'tiff=4.7.2-r0'])
-        self.assertEqual(calls[19]['args'], ['/tmp/weymela-tiff-4.7.2-r0.apk'])
+
+        packages = (
+            ('busybox', 'a3b1ce37f7196f6996a01815b530cbabbef2240880d453302b5a6e5bc9f24dc2'),
+            ('busybox-binsh', 'be137b9cc3e728ce2535d1f32eaeb7700865e7595562c61a2962913e21bf7b6e'),
+            ('ssl_client', '80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf'),
+        )
+
+        version = '1.37.0-r35'
+        base_url = 'https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/'
+        paths = [
+            f'/tmp/{name}-{version}.apk'
+            for name, _ in packages
+        ]
+
+        self.assertEqual(
+            [call['tool'] for call in calls],
+            ['wget'] * 3 + ['sha256sum'] * 3
+            + ['apk'] * 4 + ['rm']
+        )
+
+        for index, (name, checksum) in enumerate(packages):
+            path = paths[index]
+            self.assertEqual(
+                calls[index]['args'],
+                ['-O', path, base_url + f'{name}-{version}.apk']
+            )
+            self.assertEqual(calls[index + 3]['args'], ['-c', '-'])
+            self.assertEqual(
+                calls[index + 3]['stdin'],
+                checksum + '  ' + path + '\n'
+            )
+            self.assertEqual(
+                calls[index + 7]['args'],
+                ['info', '--installed', f'{name}={version}']
+            )
+
+        self.assertEqual(
+            calls[6]['args'],
+            ['add', '--no-cache', '--no-network'] + paths
+        )
+        self.assertEqual(calls[10]['args'], paths)
 
     def test_download_failure_cannot_install_package(self):
         self.assertNotEqual(self.run_install('wget').returncode, 0)
@@ -298,6 +311,29 @@ class HostedRuntimeGateTests(ShellFixture):
     def test_missing_libuuid_cannot_emit_successful_build_outputs(self):
         self.assertNotEqual(self.run_build(WEB_TEST_PACKAGE='').returncode, 0)
         self.assertFalse((self.root / 'output').exists())
+
+    def test_each_vulnerable_runtime_package_blocks_release(self):
+        vulnerable_versions = (
+            ('libuuid-2.42.3-r1', 'libuuid-2.42.3-r0'),
+            ('libexpat-2.11.0-r0', 'libexpat-2.8.4-r0'),
+            ('pcre2-10.49-r0', 'pcre2-10.48-r0'),
+            ('tiff-4.7.2-r0', 'tiff-4.7.1-r0'),
+            ('busybox-1.37.0-r35', 'busybox-1.37.0-r31'),
+            ('busybox-binsh-1.37.0-r35', 'busybox-binsh-1.37.0-r31'),
+            ('ssl_client-1.37.0-r35', 'ssl_client-1.37.0-r31'),
+            ('nginx-1.30.9-r1', 'nginx-1.30.4-r1'),
+        )
+
+        baseline = self.env['WEB_TEST_PACKAGE']
+
+        for fixed, vulnerable in vulnerable_versions:
+            with self.subTest(package=vulnerable):
+                self.assertIn(fixed, baseline)
+                result = self.run_build(
+                    WEB_TEST_PACKAGE=baseline.replace(fixed, vulnerable)
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((self.root / 'output').exists())
 
     def test_image_build_failure_blocks_runtime_gate_and_outputs(self):
         self.assertNotEqual(self.run_build(WEB_TEST_FAIL='build').returncode, 0)

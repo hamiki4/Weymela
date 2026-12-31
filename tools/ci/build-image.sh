@@ -57,10 +57,10 @@ for name in paths:
 print(digest.hexdigest())
 ')"
   [[ "$frontend_source_fingerprint" =~ ^[a-f0-9]{64}$ ]]
-  # The pinned upstream contains vulnerable libuuid, libexpat, pcre2 and TIFF. Keep the
-  # Alpine base fixed while Dockerfile.web applies checksum-pinned,
-  # package-only fixes.
-  web_image="nginx:stable-alpine@sha256:dc5069ad14f19660b141b21236140b91656bf89bbc3e2417c70ae650cd66104c"
+  # The pinned upstream includes the previous libuuid, libexpat, pcre2 and TIFF fixes.
+  # Dockerfile.web applies checksum-pinned, offline BusyBox security updates.
+  # Runtime package checks and mandatory Trivy scanning remain enforced.
+  web_image="nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce"
   build_args=(--build-arg "NODE_IMAGE=$node_image" --build-arg "WEB_IMAGE=$web_image"
     --build-arg "V3_SOURCE_COMMIT=$GITHUB_SHA"
     --build-arg "V3_FRONTEND_SOURCE_FINGERPRINT=$frontend_source_fingerprint"
@@ -97,5 +97,10 @@ if test "$component" = web; then
   grep -Fx 'libuuid-2.42.3-r1' .artifacts/release/web-runtime-packages.txt
   grep -Fx 'libexpat-2.11.0-r0' .artifacts/release/web-runtime-packages.txt
   grep -Fx 'tiff-4.7.2-r0' .artifacts/release/web-runtime-packages.txt
+  grep -Fx 'pcre2-10.49-r0' .artifacts/release/web-runtime-packages.txt
+  grep -Fx 'busybox-1.37.0-r35' .artifacts/release/web-runtime-packages.txt
+  grep -Fx 'busybox-binsh-1.37.0-r35' .artifacts/release/web-runtime-packages.txt
+  grep -Fx 'ssl_client-1.37.0-r35' .artifacts/release/web-runtime-packages.txt
+  grep -Fx 'nginx-1.30.9-r1' .artifacts/release/web-runtime-packages.txt
 fi
 printf 'image=%s\nrelease=%s\n' "$image" "$release" >> "$GITHUB_OUTPUT"

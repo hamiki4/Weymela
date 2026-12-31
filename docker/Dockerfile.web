@@ -46,34 +46,27 @@ RUN case "$V3_FIREBASE_TARGET" in \
     esac
 
 FROM ${WEB_IMAGE} AS runtime
-# Alpine 3.24 / linux-amd64: targeted libuuid, libexpat, pcre2 and TIFF fixes, not
-# a general upgrade. Verify fixed package bytes, then require Alpine's normal
-# signature/dependency checks offline. No repository refresh can introduce
-# unrelated package upgrades.
-RUN wget -O /tmp/weymela-libuuid-2.42.3-r1.apk \
-      https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libuuid-2.42.3-r1.apk \
-    && printf '%s  %s\n' 8306e5bb577696c9069fe1dfd9e1dcc39d2d481c6a1b0e707fd03c3e21aa6aa2 /tmp/weymela-libuuid-2.42.3-r1.apk | sha256sum -c - \
-    && apk add --no-cache --no-network /tmp/weymela-libuuid-2.42.3-r1.apk \
-    && apk info --installed 'libuuid=2.42.3-r1' \
-    && rm /tmp/weymela-libuuid-2.42.3-r1.apk \
-    && wget -O /tmp/weymela-libexpat-2.11.0-r0.apk \
-      https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libexpat-2.11.0-r0.apk \
-    && printf '%s  %s\n' 3779d8b0dfac33f82fd4ca0749318066e6beabe77cd788aa2d9f502e74a87b07 /tmp/weymela-libexpat-2.11.0-r0.apk | sha256sum -c - \
-    && apk add --no-cache --no-network /tmp/weymela-libexpat-2.11.0-r0.apk \
-    && apk info --installed 'libexpat=2.11.0-r0' \
-    && rm /tmp/weymela-libexpat-2.11.0-r0.apk \
-    && wget -O /tmp/weymela-pcre2-10.49-r0.apk \
-      https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/pcre2-10.49-r0.apk \
-    && printf '%s  %s\n' 2919897914820f42a17a8d7d37df310d2dfad1c82ebe5f539cc5c765f916752a /tmp/weymela-pcre2-10.49-r0.apk | sha256sum -c - \
-    && apk add --no-cache --no-network /tmp/weymela-pcre2-10.49-r0.apk \
-    && apk info --installed 'pcre2=10.49-r0' \
-    && rm /tmp/weymela-pcre2-10.49-r0.apk \
-    && wget -O /tmp/weymela-tiff-4.7.2-r0.apk \
-      https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/tiff-4.7.2-r0.apk \
-    && printf '%s  %s\n' 757ce87ebe4923a6be9869d026e250958ca09696529c464781e8a91d2b81670b /tmp/weymela-tiff-4.7.2-r0.apk | sha256sum -c - \
-    && apk add --no-cache --no-network /tmp/weymela-tiff-4.7.2-r0.apk \
-    && apk info --installed 'tiff=4.7.2-r0' \
-    && rm /tmp/weymela-tiff-4.7.2-r0.apk
+# Alpine 3.24 / linux-amd64: targeted BusyBox security fixes.
+# Verify package checksums and install signed packages offline.
+RUN wget -O /tmp/busybox-1.37.0-r35.apk \
+      https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-1.37.0-r35.apk \
+    && wget -O /tmp/busybox-binsh-1.37.0-r35.apk \
+      https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-binsh-1.37.0-r35.apk \
+    && wget -O /tmp/ssl_client-1.37.0-r35.apk \
+      https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/ssl_client-1.37.0-r35.apk \
+    && printf '%s  %s\n' a3b1ce37f7196f6996a01815b530cbabbef2240880d453302b5a6e5bc9f24dc2 /tmp/busybox-1.37.0-r35.apk | sha256sum -c - \
+    && printf '%s  %s\n' be137b9cc3e728ce2535d1f32eaeb7700865e7595562c61a2962913e21bf7b6e /tmp/busybox-binsh-1.37.0-r35.apk | sha256sum -c - \
+    && printf '%s  %s\n' 80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf /tmp/ssl_client-1.37.0-r35.apk | sha256sum -c - \
+    && apk add --no-cache --no-network \
+      /tmp/busybox-1.37.0-r35.apk \
+      /tmp/busybox-binsh-1.37.0-r35.apk \
+      /tmp/ssl_client-1.37.0-r35.apk \
+    && apk info --installed 'busybox=1.37.0-r35' \
+    && apk info --installed 'busybox-binsh=1.37.0-r35' \
+    && apk info --installed 'ssl_client=1.37.0-r35' \
+    && rm /tmp/busybox-1.37.0-r35.apk \
+      /tmp/busybox-binsh-1.37.0-r35.apk \
+      /tmp/ssl_client-1.37.0-r35.apk
 COPY docker/web/nginx.conf /etc/nginx/nginx.conf
 COPY docker/web/api-proxy.conf /etc/nginx/weymela-api-proxy.conf
 COPY docker/web/security-headers.conf /etc/nginx/weymela-security-headers.conf

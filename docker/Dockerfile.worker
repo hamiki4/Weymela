@@ -12,10 +12,12 @@ RUN dotnet publish src/Weymela.Worker/Weymela.Worker.csproj -c Release -o /out -
 FROM ${RUNTIME_IMAGE} AS runtime
 USER root
 # USN-8847-1: the current Microsoft Noble base still carries OpenSSL .15.
-# Use only its signed Ubuntu repositories; pin the two security-fixed packages.
+# Use signed Ubuntu repositories and enforce minimum security-fixed versions.
 RUN apt-get update && apt-get install -y --no-install-recommends libgssapi-krb5-2 \
     && apt-get install -y --no-install-recommends --only-upgrade \
-        openssl=3.0.13-0ubuntu3.16 libssl3t64=3.0.13-0ubuntu3.16 \
+        openssl libssl3t64 \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' openssl)" ge 3.0.13-0ubuntu3.16 \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge 3.0.13-0ubuntu3.16 \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build --chown=1654:1654 /out/ ./
